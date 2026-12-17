@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Search, SlidersHorizontal, X, Flame, ChevronDown, Check } from 'lucide-react';
 
 const SORT_OPTIONS = [
@@ -203,65 +204,68 @@ export default function FilterBar({
               </div>
             )}
 
-            {/* Mobile Bottom Sheet Sort Picker */}
-            {sortOpen && (
-              <div className="sm:hidden fixed inset-0 z-50 flex items-end">
-                <div
-                  className="fixed inset-0 bg-[#133124]/45 backdrop-blur-xs animate-backdrop-in"
-                  onClick={() => setSortOpen(false)}
-                />
-                <div
-                  role="listbox"
-                  aria-label="Sort options"
-                  className="relative z-10 w-full bg-[#FAF8F3] rounded-t-3xl border-t border-[#1B4332]/10 shadow-2xl p-4 pb-7 animate-mobile-sheet"
-                >
-                  <div className="flex justify-center pb-3">
-                    <span className="w-10 h-1 rounded-full bg-[#1B4332]/20" />
+            {/* Mobile Bottom Sheet Sort Picker rendered via Portal */}
+            {sortOpen &&
+              typeof document !== 'undefined' &&
+              createPortal(
+                <div className="sm:hidden fixed inset-0 z-50 flex items-end">
+                  <div
+                    className="fixed inset-0 bg-[#133124]/45 backdrop-blur-xs animate-backdrop-in"
+                    onClick={() => setSortOpen(false)}
+                  />
+                  <div
+                    role="listbox"
+                    aria-label="Sort options"
+                    className="relative z-10 w-full bg-[#FAF8F3] rounded-t-3xl border-t border-[#1B4332]/10 shadow-2xl p-4 pb-7 animate-mobile-sheet"
+                  >
+                    <div className="flex justify-center pb-3">
+                      <span className="w-10 h-1 rounded-full bg-[#1B4332]/20" />
+                    </div>
+                    <div className="flex items-center justify-between mb-3 px-1">
+                      <h3
+                        className="text-base font-semibold text-[#143124]"
+                        style={{ fontFamily: 'var(--font-display)' }}
+                      >
+                        Sort Dishes By
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setSortOpen(false)}
+                        aria-label="Close sort options"
+                        className="p-2 rounded-full bg-white border border-[#1B4332]/12 text-[#1B4332]"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="space-y-2">
+                      {SORT_OPTIONS.map((option) => {
+                        const isSelected = option.value === sortBy;
+                        return (
+                          <button
+                            key={option.value}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            onClick={() => {
+                              onSortChange(option.value);
+                              setSortOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl border text-sm font-semibold transition-all active:scale-[0.98] ${
+                              isSelected
+                                ? 'bg-[#1B4332] border-[#1B4332] text-white shadow-sm'
+                                : 'bg-white border-[#1B4332]/12 text-[#1A241E]'
+                            }`}
+                          >
+                            <span>{option.label}</span>
+                            {isSelected && <Check className="w-4 h-4 text-[#F4A261]" />}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between mb-3 px-1">
-                    <h3
-                      className="text-base font-semibold text-[#143124]"
-                      style={{ fontFamily: 'var(--font-display)' }}
-                    >
-                      Sort Dishes By
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => setSortOpen(false)}
-                      aria-label="Close sort options"
-                      className="p-2 rounded-full bg-white border border-[#1B4332]/12 text-[#1B4332]"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                  <div className="space-y-2">
-                    {SORT_OPTIONS.map((option) => {
-                      const isSelected = option.value === sortBy;
-                      return (
-                        <button
-                          key={option.value}
-                          type="button"
-                          role="option"
-                          aria-selected={isSelected}
-                          onClick={() => {
-                            onSortChange(option.value);
-                            setSortOpen(false);
-                          }}
-                          className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl border text-sm font-semibold transition-all active:scale-[0.98] ${
-                            isSelected
-                              ? 'bg-[#1B4332] border-[#1B4332] text-white shadow-sm'
-                              : 'bg-white border-[#1B4332]/12 text-[#1A241E]'
-                          }`}
-                        >
-                          <span>{option.label}</span>
-                          {isSelected && <Check className="w-4 h-4 text-[#F4A261]" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            )}
+                </div>,
+                document.body
+              )}
           </div>
 
           {/* Clear Filters */}

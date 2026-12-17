@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { MapPin, ChevronDown, Check, X, ShoppingBag } from 'lucide-react';
 import { TABLE_OPTIONS, getTableItemCount } from '../utils/tableStorage';
 
@@ -6,6 +7,7 @@ export default function TableSelector({
   activeTable,
   onChangeTable,
   tableCarts,
+  tableOrders,
   compact = false,
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -41,6 +43,107 @@ export default function TableSelector({
     setIsOpen(false);
   };
 
+  const mobileSheet =
+    isOpen && typeof document !== 'undefined'
+      ? createPortal(
+          <div className="sm:hidden fixed inset-0 z-50 flex items-end">
+            <div
+              className="fixed inset-0 bg-[#133124]/50 backdrop-blur-xs animate-backdrop-in"
+              onClick={() => setIsOpen(false)}
+            />
+            <div
+              role="listbox"
+              aria-label="Select dining table"
+              className="relative z-10 w-full bg-[#FAF8F3] rounded-t-3xl border-t border-[#1B4332]/10 shadow-2xl p-4 pb-7 max-h-[85dvh] overflow-y-auto animate-mobile-sheet"
+            >
+              <div className="flex justify-center pb-3">
+                <span className="w-10 h-1 rounded-full bg-[#1B4332]/20" />
+              </div>
+
+              <div className="flex items-center justify-between mb-4 px-1">
+                <div>
+                  <h3
+                    className="text-lg font-semibold text-[#143124]"
+                    style={{ fontFamily: 'var(--font-display)' }}
+                  >
+                    Select Your Table
+                  </h3>
+                  <p className="text-xs text-[#5C6B61]">
+                    Each table saves its own tray &amp; orders locally
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsOpen(false)}
+                  aria-label="Close table selector"
+                  className="p-2 rounded-full bg-white border border-[#1B4332]/12 text-[#1B4332]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                {TABLE_OPTIONS.map((table) => {
+                  const count = getTableItemCount(tableCarts, table);
+                  const orderCount = (tableOrders?.[table] || []).length;
+                  const isSelected = table === activeTable;
+
+                  return (
+                    <button
+                      key={table}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => handleSelect(table)}
+                      className={`relative flex flex-col items-start justify-between p-3.5 rounded-2xl border text-left transition-all active:scale-95 ${
+                        isSelected
+                          ? 'bg-[#1B4332] border-[#1B4332] text-white shadow-md shadow-[#1B4332]/20'
+                          : 'bg-white border-[#1B4332]/12 text-[#1A241E]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between w-full mb-1.5">
+                        <MapPin
+                          className={`w-3.5 h-3.5 ${
+                            isSelected ? 'text-[#F4A261]' : 'text-[#D96B27]'
+                          }`}
+                        />
+                        {isSelected && <Check className="w-3.5 h-3.5 text-[#F4A261]" />}
+                      </div>
+
+                      <span className="text-xs font-bold leading-tight">{table}</span>
+
+                      <span
+                        className={`mt-1 inline-flex items-center gap-1 text-[10px] font-semibold ${
+                          count > 0 || orderCount > 0
+                            ? isSelected
+                              ? 'text-[#F4A261]'
+                              : 'text-[#D96B27]'
+                            : isSelected
+                              ? 'text-white/65'
+                              : 'text-[#7B8A80]'
+                        }`}
+                      >
+                        {count > 0 ? (
+                          <>
+                            <ShoppingBag className="w-2.5 h-2.5" />
+                            {count} in tray
+                          </>
+                        ) : orderCount > 0 ? (
+                          `${orderCount} saved ${orderCount === 1 ? 'order' : 'orders'}`
+                        ) : (
+                          'Available'
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )
+      : null;
+
   return (
     <div ref={containerRef} className="relative">
       {/* Trigger Pill */}
@@ -54,7 +157,7 @@ export default function TableSelector({
           isOpen
             ? 'border-[#1B4332] ring-2 ring-[#1B4332]/12'
             : 'border-[#1B4332]/15 hover:border-[#1B4332]/35'
-        } ${compact ? 'px-3 py-1.5 text-xs' : 'px-3.5 py-1.5 text-xs'}`}
+        } ${compact ? 'px-2.5 py-1.5 text-xs' : 'px-3.5 py-1.5 text-xs'}`}
       >
         <MapPin className="w-3.5 h-3.5 text-[#D96B27] shrink-0" />
         <span className="font-semibold text-[#1B4332] whitespace-nowrap">{activeTable}</span>
@@ -134,100 +237,8 @@ export default function TableSelector({
         </div>
       )}
 
-      {/* Mobile Native-Feel Bottom Sheet Picker */}
-      {isOpen && (
-        <div className="sm:hidden fixed inset-0 z-50 flex items-end">
-          <div
-            className="fixed inset-0 bg-[#133124]/45 backdrop-blur-xs animate-backdrop-in"
-            onClick={() => setIsOpen(false)}
-          />
-          <div
-            role="listbox"
-            aria-label="Select dining table"
-            className="relative z-10 w-full bg-[#FAF8F3] rounded-t-3xl border-t border-[#1B4332]/10 shadow-2xl p-4 pb-7 animate-mobile-sheet"
-          >
-            <div className="flex justify-center pb-3">
-              <span className="w-10 h-1 rounded-full bg-[#1B4332]/20" />
-            </div>
-
-            <div className="flex items-center justify-between mb-4 px-1">
-              <div>
-                <h3
-                  className="text-lg font-semibold text-[#143124]"
-                  style={{ fontFamily: 'var(--font-display)' }}
-                >
-                  Select Your Table
-                </h3>
-                <p className="text-xs text-[#5C6B61]">
-                  Each table stores its own tray in local storage
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsOpen(false)}
-                aria-label="Close table selector"
-                className="p-2 rounded-full bg-white border border-[#1B4332]/12 text-[#1B4332]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              {TABLE_OPTIONS.map((table) => {
-                const count = getTableItemCount(tableCarts, table);
-                const isSelected = table === activeTable;
-
-                return (
-                  <button
-                    key={table}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    onClick={() => handleSelect(table)}
-                    className={`relative flex flex-col items-start justify-between p-3 rounded-2xl border text-left transition-all active:scale-95 ${
-                      isSelected
-                        ? 'bg-[#1B4332] border-[#1B4332] text-white shadow-md shadow-[#1B4332]/20'
-                        : 'bg-white border-[#1B4332]/12 text-[#1A241E]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between w-full mb-1.5">
-                      <MapPin
-                        className={`w-3.5 h-3.5 ${
-                          isSelected ? 'text-[#F4A261]' : 'text-[#D96B27]'
-                        }`}
-                      />
-                      {isSelected && <Check className="w-3.5 h-3.5 text-[#F4A261]" />}
-                    </div>
-
-                    <span className="text-xs font-bold leading-tight">{table}</span>
-
-                    <span
-                      className={`mt-1 inline-flex items-center gap-1 text-[10px] font-semibold ${
-                        count > 0
-                          ? isSelected
-                            ? 'text-[#F4A261]'
-                            : 'text-[#D96B27]'
-                          : isSelected
-                            ? 'text-white/65'
-                            : 'text-[#7B8A80]'
-                      }`}
-                    >
-                      {count > 0 ? (
-                        <>
-                          <ShoppingBag className="w-2.5 h-2.5" />
-                          {count} saved
-                        </>
-                      ) : (
-                        'Empty'
-                      )}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Mobile Bottom Sheet rendered via Portal to escape Header backdrop-blur containing block */}
+      {mobileSheet}
     </div>
   );
 }

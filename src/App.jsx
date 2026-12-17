@@ -8,9 +8,13 @@ import MenuSection from './components/MenuSection';
 import SpecialOffers from './components/SpecialOffers';
 import AboutFooter from './components/AboutFooter';
 import CartDrawer from './components/CartDrawer';
+import TableBar from './components/TableBar';
+import TableDashboard from './components/TableDashboard';
 import { MENU_ITEMS } from './data/menuData';
 import {
+  TABLE_OPTIONS,
   getInitialActiveTable,
+  getTableItemCount,
   loadTableCarts,
   loadTableOrders,
   saveActiveTable,
@@ -30,6 +34,7 @@ export default function App() {
   const [tableCarts, setTableCarts] = useState(() => loadTableCarts());
   const [tableOrders, setTableOrders] = useState(() => loadTableOrders());
 
+  const [activeView, setActiveView] = useState('menu'); // 'menu' | 'dashboard'
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
 
@@ -265,6 +270,33 @@ export default function App() {
     [cartItems]
   );
 
+  const activeTablesCount = useMemo(() => {
+    return TABLE_OPTIONS.filter((table) => {
+      const hasTray = getTableItemCount(tableCarts, table) > 0;
+      const hasOrders = (tableOrders?.[table] || []).length > 0;
+      return hasTray || hasOrders;
+    }).length;
+  }, [tableCarts, tableOrders]);
+
+  const handleClearTableAll = (tableNo) => {
+    setTableCarts((prev) => ({ ...prev, [tableNo]: {} }));
+    setTableOrders((prev) => ({ ...prev, [tableNo]: [] }));
+    showToast(`Cleared ${tableNo}`);
+  };
+
+  const handleClearAllDemoData = () => {
+    setTableCarts({});
+    setTableOrders({});
+    showToast('Reset all table trays & orders');
+  };
+
+  const handleOpenDashboard = () => {
+    setActiveView('dashboard');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const handleFocusMenuSearch = () => {
     const menuEl = document.getElementById('menu');
     if (menuEl) {
@@ -283,48 +315,93 @@ export default function App() {
         activeTable={activeTable}
         onChangeTable={handleChangeTable}
         tableCarts={tableCarts}
+        tableOrders={tableOrders}
+        activeView={activeView}
+        onChangeView={(view) => {
+          setActiveView(view);
+          if (view === 'dashboard' && typeof window !== 'undefined') {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        }}
+        activeTablesCount={activeTablesCount}
       />
 
       <main className="flex-1">
-        <Hero totalItems={MENU_ITEMS.length} />
-
-        {/* Main Interactive Menu Section */}
-        <section id="menu" className="py-7 sm:py-14 max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
-          <CategoryNav
-            activeCategory={activeCategory}
-            onSelectCategory={setActiveCategory}
-            categoryCounts={categoryCounts}
+        {activeView === 'dashboard' ? (
+          <TableDashboard
+            activeTable={activeTable}
+            tableCarts={tableCarts}
+            tableOrders={tableOrders}
+            onSelectTableForMenu={(tableNo) => {
+              handleChangeTable(tableNo);
+              setActiveView('menu');
+              setTimeout(() => {
+                const menuEl = document.getElementById('menu');
+                if (menuEl) menuEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }, 60);
+            }}
+            onOpenTableTray={(tableNo) => {
+              setActiveTable(tableNo);
+              setIsCartOpen(true);
+            }}
+            onClearTableAll={handleClearTableAll}
+            onClearAllDemoData={handleClearAllDemoData}
+            onBackToMenu={() => setActiveView('menu')}
           />
+        ) : (
+          <>
+            <Hero totalItems={MENU_ITEMS.length} />
 
-          <FilterBar
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            dietFilter={dietFilter}
-            onDietFilterChange={setDietFilter}
-            onlyPopular={onlyPopular}
-            onTogglePopular={() => setOnlyPopular((prev) => !prev)}
-            sortBy={sortBy}
-            onSortChange={setSortBy}
-            hasActiveFilters={hasActiveFilters}
-            onClearFilters={handleClearFilters}
-            resultCount={filteredItems.length}
-          />
+            {/* Main Interactive Menu Section */}
+            <section id="menu" className="py-7 sm:py-14 max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
+              <TableBar
+                activeTable={activeTable}
+                onSelectTable={handleChangeTable}
+                tableCarts={tableCarts}
+                tableOrders={tableOrders}
+                onOpenDashboard={handleOpenDashboard}
+              />
 
-          <MenuSection
-            items={filteredItems}
-            cartMap={cartMap}
-            onAddToCart={handleAddToCart}
-            onDecrementCart={handleDecrementCart}
-            onClearFilters={handleClearFilters}
-            activeCategory={activeCategory}
-          />
-        </section>
+              <CategoryNav
+                activeCategory={activeCategory}
+                onSelectCategory={setActiveCategory}
+                categoryCounts={categoryCounts}
+              />
 
-        <SpecialOffers onAddCombo={handleAddCombo} />
+              <FilterBar
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                dietFilter={dietFilter}
+                onDietFilterChange={setDietFilter}
+                onlyPopular={onlyPopular}
+                onTogglePopular={() => setOnlyPopular((prev) => !prev)}
+                sortBy={sortBy}
+                onSortChange={setSortBy}
+                hasActiveFilters={hasActiveFilters}
+                onClearFilters={handleClearFilters}
+                resultCount={filteredItems.length}
+              />
+
+              <MenuSection
+                items={filteredItems}
+                cartMap={cartMap}
+                onAddToCart={handleAddToCart}
+                onDecrementCart={handleDecrementCart}
+                onClearFilters={handleClearFilters}
+                activeCategory={activeCategory}
+              />
+            </section>
+
+            <SpecialOffers onAddCombo={handleAddCombo} />
+          </>
+        )}
       </main>
 
       <AboutFooter
-        onSelectCategory={setActiveCategory}
+        onSelectCategory={(cat) => {
+          setActiveCategory(cat);
+          setActiveView('menu');
+        }}
         hasBottomCartBar={cartCount > 0}
       />
 
